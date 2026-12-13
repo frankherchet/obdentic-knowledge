@@ -1083,6 +1083,10 @@ definitions:
       status: not_validated
     notes: >-
       Source marks setup, but OBDentic already probed this DID in the default session before the definitions moved here.
+      Real-vehicle reads are negative (about -1 to -8 g) in the default and in the extended session, also right after a
+      regeneration, while the calculated soot mass is plausible. Every source variant decodes it signed with 0.01 g, and
+      the unsigned reading would be about 650 g, so the decoding is kept; a negative measured soot mass on a clean filter
+      is a plausible model output but is unconfirmed (obdentic #293).
   - id: vag.ea189.dpf.time_since_regeneration
     semantic: dpf.time_since_regeneration
     version: 1
@@ -1637,7 +1641,7 @@ definitions:
       status: not_validated
   - id: vag.ea189.exhaust.temperature_sensor2
     semantic: exhaust.temperature.sensor2
-    version: 1
+    version: 2
     description: >-
       Exhaust gas temperature sensor 2.
     applicability:
@@ -1666,6 +1670,7 @@ definitions:
       signed: true
       scale: 0.1
       offset: -273.1
+      invalid_raw: [2731]
     unit: "°C"
     plausible_range:
       minimum: -60
@@ -1678,11 +1683,15 @@ definitions:
           citation: "locally extracted Car Scanner 2.1.50 EA189 profile (private), 124 entries"
     hardware_validation:
       status: not_validated
+    notes: >-
+      Raw 0x0AAB (exactly 0.0 °C) is treated as a substitute value: in real-vehicle reads it stayed constant across cold
+      start, warm driving and a regeneration while sensor 1 exceeded 600 °C, which suggests the sensor is not fitted or
+      not evaluated on that variant. Unconfirmed (obdentic #293).
   - id: vag.ea189.exhaust.torque_reduction_temperature
     semantic: exhaust.torque_reduction_temperature
-    version: 1
+    version: 2
     description: >-
-      Torque reduction caused by exhaust temperature.
+      Torque factor limited by exhaust temperature (1.0 = no reduction).
     applicability:
       kind: ecu_fingerprint
       predicates:
@@ -1707,8 +1716,11 @@ definitions:
       width_bytes: 2
       endian: big
       signed: true
-      scale: 0.0001
+      scale: 0.0001220703125
       offset: 0
+    plausible_range:
+      minimum: 0
+      maximum: 1
     provenance:
       classification: COMMUNITY
       confidence: low
@@ -1718,7 +1730,9 @@ definitions:
     hardware_validation:
       status: not_validated
     notes: >-
-      Scale taken from the source as is; meaning of the value unconfirmed.
+      A factor, not a temperature: raw 0x2000 (8192) means 1.0, no torque reduction. The scale 1/8192 follows a source
+      variant (1.2207/10000); the other variants' 0.0001 turned the constant real-vehicle raw 0x2000 into 0.8192.
+      Unconfirmed (obdentic #293).
   - id: vag.ea189.fuel.fuel_temperature
     semantic: engine.fuel_temperature
     version: 1
@@ -3212,7 +3226,7 @@ definitions:
       status: not_validated
   - id: vag.ea189.oil.oil_temperature
     semantic: engine.oil_temperature
-    version: 1
+    version: 2
     description: >-
       Engine oil temperature.
     applicability:
@@ -3241,6 +3255,7 @@ definitions:
       signed: false
       scale: 0.1
       offset: -273.1
+      invalid_raw: [3524]
     unit: "°C"
     plausible_range:
       minimum: -60
@@ -3253,6 +3268,10 @@ definitions:
           citation: "locally extracted Car Scanner 2.1.50 EA189 profile (private), 124 entries"
     hardware_validation:
       status: not_validated
+    notes: >-
+      Raw 0x0DC4 (79.3 °C) is treated as a substitute value: real-vehicle reads returned exactly this value at every
+      engine start and stop, jumping from and to unrelated temperatures (e.g. 41 °C to 79.3 °C at a stop). A genuine
+      79.3 °C reading is lost with it. Unconfirmed (obdentic #424).
   - id: vag.ea189.oil.level
     semantic: oil.level
     version: 1
