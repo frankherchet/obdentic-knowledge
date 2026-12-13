@@ -3226,7 +3226,7 @@ definitions:
       status: not_validated
   - id: vag.ea189.oil.oil_temperature
     semantic: engine.oil_temperature
-    version: 2
+    version: 3
     description: >-
       Engine oil temperature.
     applicability:
@@ -3255,7 +3255,6 @@ definitions:
       signed: false
       scale: 0.1
       offset: -273.1
-      invalid_raw: [3524]
     unit: "°C"
     plausible_range:
       minimum: -60
@@ -3269,9 +3268,10 @@ definitions:
     hardware_validation:
       status: not_validated
     notes: >-
-      Raw 0x0DC4 (79.3 °C) is treated as a substitute value: real-vehicle reads returned exactly this value at every
-      engine start and stop, jumping from and to unrelated temperatures (e.g. 41 °C to 79.3 °C at a stop). A genuine
-      79.3 °C reading is lost with it. Unconfirmed (obdentic #424).
+      Real-vehicle reads return raw 0x0DC4 (79.3 °C) at engine start and stop, jumping from and to unrelated
+      temperatures, but 0x0DC4 is also an ordinary step of the sensor's ~0.35 K resolution while warming up (about two
+      thirds of all 0x0DC4 reads lie between 79.0 and 79.7 °C neighbours). It is therefore not declared invalid_raw;
+      version 2 did, version 3 withdraws it. The transition value needs context, not a raw value (obdentic #424).
   - id: vag.ea189.oil.level
     semantic: oil.level
     version: 1
