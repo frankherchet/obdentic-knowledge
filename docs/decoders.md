@@ -69,6 +69,10 @@ For consumers that use decoded text as an ECU fingerprint/applicability fact, an
 
 `linear_integer` is a closed numeric decoder with explicit width, endianness, signedness, scale and offset. Those fields define numeric decoding only.
 
+### `invalid_raw`
+
+A schema v2 `linear_integer` decoder may list `invalid_raw`: integer values, after width, endianness and signedness and before `scale`/`offset`, that the ECU sends as a substitute instead of a measurement (for example a fixed value while it starts up). A consumer that receives one of them reports no value for that read, keeps the raw response as evidence and never presents the decoded number as a measurement. Every listed value must be representable by the decoder. Listing a value is a reviewed Knowledge claim with its own provenance in the definition's notes; it is not inferred from plausibility.
+
 A numeric result does not automatically define a canonical ECU fingerprint string. If an applicability field needs a textual representation of a numeric value, that representation requires an explicit separately reviewed contract rather than implementation-local formatting.
 
 ## Provenance and validation

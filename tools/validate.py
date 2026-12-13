@@ -74,6 +74,22 @@ def _validators(root: Path) -> dict[int, Draft202012Validator]:
     return validators
 
 
+def _invalid_raw_errors(path: Path, definition: dict[str, Any]) -> list[str]:
+    """Every declared substitute raw value must be representable by its linear_integer decoder."""
+    decoder = definition["decoder"]
+    invalid = decoder.get("invalid_raw")
+    if decoder["type"] != "linear_integer" or invalid is None:
+        return []
+    bits = decoder["width_bytes"] * 8
+    low, high = (-(1 << (bits - 1)), (1 << (bits - 1)) - 1) if decoder["signed"] else (0, (1 << bits) - 1)
+    return [
+        f"{path}: definition {definition['id']!r} invalid_raw {value} is outside "
+        f"{low}..{high} for its decoder"
+        for value in invalid
+        if not low <= value <= high
+    ]
+
+
 def _ecu_target_errors(path: Path, document: dict[str, Any]) -> list[str]:
     """Repository-level invariants for schema v3 ecu_targets documents."""
     errors: list[str] = []
@@ -162,6 +178,8 @@ def validate_repository(root: Path) -> list[str]:
                 )
             else:
                 definition_ids[definition_id] = path
+
+            errors.extend(_invalid_raw_errors(path, definition))
 
             if not predicate_fields_are_unique(definition):
                 errors.append(

@@ -117,6 +117,24 @@ class ValidatorTests(unittest.TestCase):
     def test_v2_document_with_exact_applicability_passes(self) -> None:
         self.assertEqual(validate_repository(self.make_repo(VALID_V2_DOCUMENT)), [])
 
+    def _linear_v2(self, decoder_extra: str) -> str:
+        return VALID_V2_DOCUMENT.replace(
+            "    decoder:\n      type: opaque_bytes\n",
+            "    decoder:\n      type: linear_integer\n      width_bytes: 1\n      endian: big\n"
+            "      signed: false\n      scale: 1\n      offset: 0\n" + decoder_extra,
+        )
+
+    def test_v2_linear_decoder_may_declare_substitute_raw_values(self) -> None:
+        self.assertEqual(validate_repository(self.make_repo(self._linear_v2("      invalid_raw: [0, 255]\n"))), [])
+
+    def test_v2_substitute_raw_value_must_fit_the_decoder(self) -> None:
+        errors = validate_repository(self.make_repo(self._linear_v2("      invalid_raw: [256]\n")))
+        self.assertTrue(any("invalid_raw 256 is outside 0..255" in error for error in errors), errors)
+
+    def test_v2_substitute_raw_values_are_a_non_empty_unique_list(self) -> None:
+        for extra in ("      invalid_raw: []\n", "      invalid_raw: [1, 1]\n", "      invalid_raw: [1.5]\n"):
+            self.assertNotEqual(validate_repository(self.make_repo(self._linear_v2(extra))), [], extra)
+
     def test_unknown_schema_version_fails(self) -> None:
         document = VALID_V1_DOCUMENT.replace("schema_version: 1", "schema_version: 99")
         errors = validate_repository(self.make_repo(document))
